@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polli Chat — simple chat powered by Pollinations</title>
+<meta name="description" content="A tiny chat page that runs on your own Pollinations balance. Connect, pick a model, chat.">
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0 auto; max-width: 760px; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.4rem; margin: 0.4em 0; }
+  #log { border: 1px solid #8884; border-radius: 12px; padding: 12px; min-height: 320px; margin: 12px 0; white-space: pre-wrap; }
+  .msg { margin: 8px 0; }
+  .who { font-weight: 700; }
+  form { display: flex; gap: 8px; }
+  input[type="text"] { flex: 1; padding: 10px; font-size: 1rem; }
+  select, button { padding: 10px; font-size: 1rem; }
+  .hint { opacity: 0.75; font-size: 0.9rem; }
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+</head>
+<body>
+<header>
+  <h1>Polli Chat</h1>
+  <polli-connect budget="10" expiry="7"></polli-connect>
+</header>
+<p class="hint">Connect your Pollinations account, pick a model, and chat. Requests use
+<b>your own</b> Pollinations balance (quest or paid pollen) — this page never sees or stores your key
+beyond your browser session.</p>
+<label>Model
+  <select id="model">
+    <option value="z-ai/glm-5.3" selected>GLM 5.3</option>
+    <option value="deepseek/deepseek-v4.1-flash">DeepSeek V4.1 Flash</option>
+    <option value="x-ai/grok-4.3">Grok 4.3</option>
+    <option value="openai-fast">OpenAI Fast</option>
+  </select>
+</label>
+<div id="log" aria-live="polite"></div>
+<form id="chat">
+  <input type="text" id="text" placeholder="Type a message…" autocomplete="off" required>
+  <button type="submit">Send</button>
+</form>
+<p class="hint">Powered by <a href="https://pollinations.ai">Pollinations</a>.
+Source: <a href="https://github.com/xolvinn-lab/polli-chat">github.com/xolvinn-lab/polli-chat</a></p>
+<p><a href="https://pollinations.ai/?ref=badge">
+  <img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai">
+</a></p>
+<script>
+  const connect = document.querySelector('polli-connect');
+  const log = document.getElementById('log');
+  const history = [];
+  function add(who, text) {
+    const div = document.createElement('div');
+    div.className = 'msg';
+    const w = document.createElement('span'); w.className = 'who'; w.textContent = who + ': ';
+    div.append(w, document.createTextNode(text));
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+  add('Polli Chat', 'Connect your Pollinations account above, then say hello.');
+  document.getElementById('chat').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('text');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    add('You', text);
+    history.push({ role: 'user', content: text });
+    const key = connect.apiKey;
+    if (!key) { add('Polli Chat', 'Please connect your Pollinations account first (button at the top).'); return; }
+    const model = document.getElementById('model').value;
+    try {
+      const res = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model, messages: history, max_tokens: 1000 })
+      });
+      const data = await res.json();
+      const reply = data && data.choices && data.choices[0] && data.choices[0].message
+        ? data.choices[0].message.content : JSON.stringify(data);
+      add('Assistant', reply || '(empty response)');
+      history.push({ role: 'assistant', content: reply || '' });
+    } catch (err) {
+      add('Error', String(err));
+    }
+  });
+</script>
+</body>
+</html>
