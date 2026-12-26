@@ -3,88 +3,310 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Polli Chat — simple chat powered by Pollinations</title>
-<meta name="description" content="A tiny chat page that runs on your own Pollinations balance. Connect, pick a model, chat.">
+<title>Prompt Forge — turn a rough idea into a clear AI prompt</title>
+<meta name="description" content="Prompt Forge turns a rough task idea into a structured prompt for any AI assistant. Build locally, optionally improve with AI on your own Pollinations balance.">
 <style>
   :root { color-scheme: light dark; }
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0 auto; max-width: 760px; padding: 16px; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0 auto; max-width: 1080px; padding: 16px 20px 32px; line-height: 1.45; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.4rem; margin: 0.4em 0; }
-  #log { border: 1px solid #8884; border-radius: 12px; padding: 12px; min-height: 320px; margin: 12px 0; white-space: pre-wrap; }
-  .msg { margin: 8px 0; }
-  .who { font-weight: 700; }
-  form { display: flex; gap: 8px; }
-  input[type="text"] { flex: 1; padding: 10px; font-size: 1rem; }
-  select, button { padding: 10px; font-size: 1rem; }
+  h1 { font-size: 1.6rem; margin: 0.3em 0 0.1em; }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .tagline { opacity: 0.8; margin: 0 0 14px; max-width: 640px; }
+  .layout { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .layout { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .card { border: 1px solid #8886; border-radius: 12px; padding: 14px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; }
+  textarea, select, button { font: inherit; }
+  textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #8888; }
+  select, button { padding: 9px 12px; border-radius: 8px; }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-top: 12px; }
+  .row label { margin-top: 0; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
+  .presets button { font-weight: 400; padding: 6px 10px; background: transparent; }
+  #status { min-height: 1.4em; opacity: 0.85; margin: 10px 0 0; }
   .hint { opacity: 0.75; font-size: 0.9rem; }
+  .recent button { display: block; width: 100%; text-align: left; font-weight: 400; margin-top: 6px; background: transparent; }
+  footer { margin-top: 20px; }
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
 </head>
 <body>
 <header>
-  <h1>Polli Chat</h1>
+  <div>
+    <h1>Prompt Forge</h1>
+    <p class="tagline">Turn a rough idea into a clear, structured prompt you can paste into any AI assistant.</p>
+  </div>
   <polli-connect budget="10" expiry="7"></polli-connect>
 </header>
-<p class="hint">Connect your Pollinations account, pick a model, and chat. Requests use
-<b>your own</b> Pollinations balance (quest or paid pollen) — this page never sees or stores your key
-beyond your browser session.</p>
-<label>Model
-  <select id="model">
-    <option value="z-ai/glm-5.3" selected>GLM 5.3</option>
-    <option value="deepseek/deepseek-v4.1-flash">DeepSeek V4.1 Flash</option>
-    <option value="x-ai/grok-4.3">Grok 4.3</option>
-    <option value="openai-fast">OpenAI Fast</option>
-  </select>
-</label>
-<div id="log" aria-live="polite"></div>
-<form id="chat">
-  <input type="text" id="text" placeholder="Type a message…" autocomplete="off" required>
-  <button type="submit">Send</button>
-</form>
-<p class="hint">Powered by <a href="https://pollinations.ai">Pollinations</a>.
-Source: <a href="https://github.com/xolvinn-lab/polli-chat">github.com/xolvinn-lab/polli-chat</a></p>
-<p><a href="https://pollinations.ai/?ref=badge">
-  <img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai">
-</a></p>
+
+<div class="presets" aria-label="Examples">
+  <button type="button" data-preset="bug">Fix a bug</button>
+  <button type="button" data-preset="readme">Write a README</button>
+  <button type="button" data-preset="explain">Explain a concept</button>
+  <button type="button" data-preset="landing">Landing page copy</button>
+</div>
+
+<div class="layout">
+  <section class="card">
+    <h2>1. Describe the task</h2>
+    <form id="builder">
+      <label for="goal">Your goal</label>
+      <textarea id="goal" rows="3" required>Build a landing page for a small bakery that sells sourdough bread online</textarea>
+
+      <label for="taskType">Task type</label>
+      <select id="taskType">
+        <option value="coding" selected>Coding task</option>
+        <option value="writing">Writing</option>
+        <option value="research">Research</option>
+        <option value="study">Explain / study</option>
+        <option value="image">Image prompt</option>
+      </select>
+
+      <label for="format">Output format</label>
+      <select id="format">
+        <option value="plan" selected>Step-by-step plan</option>
+        <option value="markdown">Markdown document</option>
+        <option value="code">Code with explanation</option>
+        <option value="checklist">Checklist</option>
+        <option value="short">Short answer</option>
+      </select>
+
+      <label for="detail">Detail level</label>
+      <select id="detail">
+        <option value="brief">Brief</option>
+        <option value="standard" selected>Standard</option>
+        <option value="detailed">Detailed</option>
+      </select>
+
+      <label for="constraints">Constraints (optional)</label>
+      <textarea id="constraints" rows="2" placeholder="e.g. No external APIs; keep the page in a single HTML file"></textarea>
+
+      <div class="row">
+        <button type="submit">Build prompt</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <div class="recent" id="recentWrap" hidden>
+      <h2>Recent prompts</h2>
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Your prompt</h2>
+    <label for="builtPrompt">Built locally — edit freely, then copy</label>
+    <textarea id="builtPrompt" rows="14"></textarea>
+    <div class="row">
+      <button type="button" id="copyBuilt">Copy prompt</button>
+    </div>
+
+    <h2 style="margin-top:18px">3. Optional: improve with AI</h2>
+    <p class="hint">Rewrites the prompt above with a model on <b>your own</b> Pollinations balance. Building works without connecting.</p>
+    <label for="model">Model</label>
+    <select id="model">
+      <option value="z-ai/glm-5.3" selected>GLM 5.3</option>
+      <option value="deepseek/deepseek-v4.1-flash">DeepSeek V4.1 Flash</option>
+      <option value="x-ai/grok-4.3">Grok 4.3</option>
+      <option value="openai-fast">OpenAI Fast</option>
+    </select>
+    <div class="row">
+      <button type="button" id="improve">Improve with AI</button>
+      <button type="button" id="copyImproved" hidden>Copy improved</button>
+    </div>
+    <label for="improved">Improved prompt</label>
+    <textarea id="improved" rows="10" placeholder="The improved prompt will appear here…" readonly></textarea>
+  </section>
+</div>
+
+<footer>
+  <p class="hint">Powered by <a href="https://pollinations.ai">Pollinations</a>.
+  Source: <a href="https://github.com/xolvinn-lab/polli-chat">github.com/xolvinn-lab/polli-chat</a></p>
+  <p><a href="https://pollinations.ai/?ref=badge">
+    <img src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg" alt="Made with pollinations.ai">
+  </a></p>
+</footer>
+
 <script>
+  const $ = (id) => document.getElementById(id);
   const connect = document.querySelector('polli-connect');
-  const log = document.getElementById('log');
-  const history = [];
-  function add(who, text) {
-    const div = document.createElement('div');
-    div.className = 'msg';
-    const w = document.createElement('span'); w.className = 'who'; w.textContent = who + ': ';
-    div.append(w, document.createTextNode(text));
-    log.appendChild(div);
-    log.scrollTop = log.scrollHeight;
+  const status = $('status');
+
+  const ROLES = {
+    coding: 'You are a senior software engineer. Help with this coding task end to end.',
+    writing: 'You are a professional writer. Produce polished, ready-to-use text.',
+    research: 'You are a careful research assistant. Prefer verifiable facts and say when you are unsure.',
+    study: 'You are a patient tutor. Explain clearly, with a small example.',
+    image: 'You are an expert at writing image-generation prompts. First write one polished, detailed image prompt, then briefly note style and lighting choices.',
+  };
+  const FORMATS = {
+    plan: 'a step-by-step plan, with concrete steps in order',
+    markdown: 'a Markdown document with clear headings',
+    code: 'working code with a short explanation of how it works',
+    checklist: 'a practical checklist',
+    short: 'a short, direct answer',
+  };
+  const PRESETS = {
+    bug: { goal: 'Find and fix why my form does not submit when the email field is left empty', taskType: 'coding', format: 'code', detail: 'standard', constraints: 'Single-page app, vanilla JavaScript, no new dependencies' },
+    readme: { goal: 'Write a README for my small open-source library that converts CSV files to JSON', taskType: 'writing', format: 'markdown', detail: 'standard', constraints: 'Include install, usage example and license sections' },
+    explain: { goal: 'Explain how DNS resolution works from typing a URL to the page loading', taskType: 'study', format: 'plan', detail: 'detailed', constraints: 'For a beginner developer; avoid jargon or define it' },
+    landing: { goal: 'Build a landing page for a small bakery that sells sourdough bread online', taskType: 'coding', format: 'markdown', detail: 'brief', constraints: 'Single HTML file, warm friendly tone' },
+  };
+
+  function buildPrompt() {
+    const goal = $('goal').value.trim();
+    const taskType = $('taskType').value;
+    const format = $('format').value;
+    const detail = $('detail').value;
+    const constraints = $('constraints').value.trim();
+    if (!goal) return null;
+    const lines = [
+      ROLES[taskType] || ROLES.coding,
+      '',
+      '# Goal',
+      goal,
+      '',
+      '# Output format',
+      `Produce ${FORMATS[format] || FORMATS.plan} at a ${detail} level of detail.`,
+    ];
+    if (constraints) lines.push('', '# Constraints', constraints);
+    lines.push(
+      '',
+      '# How to answer',
+      '- Start directly, with no preamble.',
+      '- If something is unclear, state your assumption in one line and continue.',
+      '- End with concrete next steps.',
+    );
+    return lines.join('\n');
   }
-  add('Polli Chat', 'Connect your Pollinations account above, then say hello.');
-  document.getElementById('chat').addEventListener('submit', async (e) => {
+
+  function setStatus(text) { status.textContent = text; }
+
+  function saveRecent(entry) {
+    try {
+      const key = 'promptforge.recent';
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      const next = [entry, ...list.filter((e) => e.prompt !== entry.prompt)].slice(0, 5);
+      localStorage.setItem(key, JSON.stringify(next));
+      renderRecent(next);
+    } catch { /* storage unavailable: recent list is optional */ }
+  }
+
+  function renderRecent(list) {
+    let items = list;
+    if (!items) {
+      try { items = JSON.parse(localStorage.getItem('promptforge.recent') || '[]'); }
+      catch { items = []; }
+    }
+    const wrap = $('recentWrap');
+    const holder = $('recentList');
+    holder.replaceChildren();
+    if (!items.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    for (const item of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = item.goal.length > 70 ? item.goal.slice(0, 70) + '…' : item.goal;
+      btn.addEventListener('click', () => {
+        $('goal').value = item.goal;
+        $('taskType').value = item.taskType;
+        $('format').value = item.format;
+        $('detail').value = item.detail;
+        $('constraints').value = item.constraints || '';
+        $('builtPrompt').value = item.prompt;
+        setStatus('Loaded from recent prompts.');
+      });
+      holder.appendChild(btn);
+    }
+  }
+
+  async function copyFrom(el, label) {
+    try {
+      await navigator.clipboard.writeText(el.value);
+      setStatus(label + ' copied to clipboard.');
+    } catch {
+      el.focus(); el.select();
+      try { document.execCommand('copy'); setStatus(label + ' copied to clipboard.'); }
+      catch { setStatus('Copy failed — select the text and copy manually.'); }
+    }
+  }
+
+  $('builder').addEventListener('submit', (e) => {
     e.preventDefault();
-    const input = document.getElementById('text');
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = '';
-    add('You', text);
-    history.push({ role: 'user', content: text });
-    const key = connect.apiKey;
-    if (!key) { add('Polli Chat', 'Please connect your Pollinations account first (button at the top).'); return; }
-    const model = document.getElementById('model').value;
+    const prompt = buildPrompt();
+    if (!prompt) { setStatus('Describe your goal first.'); return; }
+    $('builtPrompt').value = prompt;
+    const entry = {
+      goal: $('goal').value.trim(),
+      taskType: $('taskType').value,
+      format: $('format').value,
+      detail: $('detail').value,
+      constraints: $('constraints').value.trim(),
+      prompt,
+    };
+    saveRecent(entry);
+    setStatus('Prompt built locally — no account needed. Copy it into any AI assistant.');
+  });
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      if (!p) return;
+      $('goal').value = p.goal;
+      $('taskType').value = p.taskType;
+      $('format').value = p.format;
+      $('detail').value = p.detail;
+      $('constraints').value = p.constraints;
+      $('builtPrompt').value = buildPrompt() || '';
+      setStatus('Example loaded — tweak it or build again.');
+    });
+  });
+
+  $('copyBuilt').addEventListener('click', () => copyFrom($('builtPrompt'), 'Prompt'));
+  $('copyImproved').addEventListener('click', () => copyFrom($('improved'), 'Improved prompt'));
+
+  $('improve').addEventListener('click', async () => {
+    const built = $('builtPrompt').value.trim();
+    if (!built) { setStatus('Build a prompt first.'); return; }
+    const key = connect && connect.apiKey;
+    if (!key) { setStatus('Connect your Pollinations account first (button at the top) — or just copy the locally built prompt.'); return; }
+    const btn = $('improve');
+    btn.disabled = true;
+    const original = btn.textContent;
+    btn.textContent = 'Improving…';
+    setStatus('');
     try {
       const res = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-        body: JSON.stringify({ model, messages: history, max_tokens: 1000 })
+        body: JSON.stringify({
+          model: $('model').value,
+          messages: [
+            { role: 'system', content: 'You rewrite rough AI prompts into clear, structured prompts. Return ONLY the improved prompt, with no preamble and no explanation of your changes. Keep the user\'s intent and constraints; use Markdown headings such as Goal, Context, Output format and Constraints when helpful.' },
+            { role: 'user', content: 'Improve this prompt:\n\n' + built },
+          ],
+          max_tokens: 1000,
+        }),
       });
       const data = await res.json();
       const reply = data && data.choices && data.choices[0] && data.choices[0].message
-        ? data.choices[0].message.content : JSON.stringify(data);
-      add('Assistant', reply || '(empty response)');
-      history.push({ role: 'assistant', content: reply || '' });
+        ? data.choices[0].message.content : '';
+      if (!reply) throw new Error('Empty response from the model.');
+      $('improved').value = reply;
+      $('copyImproved').hidden = false;
+      setStatus('Improved prompt ready below.');
     } catch (err) {
-      add('Error', String(err));
+      setStatus('Error: ' + String(err && err.message ? err.message : err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
     }
   });
+
+  // Show a ready-to-copy example prompt on first load.
+  $('builtPrompt').value = buildPrompt() || '';
+  renderRecent();
 </script>
 </body>
 </html>
