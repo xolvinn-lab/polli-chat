@@ -294,9 +294,21 @@
           max_tokens: 1000,
         }),
       });
-      const data = await res.json();
+      const notice = res.headers.get('X-Pollinations-Notice');
+      let data = null;
+      try { data = await res.json(); } catch { data = null; }
       const reply = data && data.choices && data.choices[0] && data.choices[0].message
         ? data.choices[0].message.content : '';
+      const apiError = data && data.error && data.error.message;
+      if (notice) {
+        // Pollinations answers balance/permission failures as a chat message plus
+        // this header. Show it as a notice, never as the improved prompt.
+        const detail = (apiError || reply || '').replace(/\s+/g, ' ').trim();
+        throw new Error('Pollinations notice (' + notice + ')' + (detail ? ': ' + detail : ' — check your Pollinations balance, API-key permissions, or pick another model.'));
+      }
+      if (!res.ok) {
+        throw new Error(apiError || ('Request failed (HTTP ' + res.status + '). Check your Pollinations balance or API-key permissions.'));
+      }
       if (!reply) throw new Error('Empty response from the model.');
       $('improved').value = reply;
       $('copyImproved').hidden = false;
