@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prompt Forge — turn a rough idea into a clear AI prompt</title>
 <meta name="description" content="Prompt Forge turns a rough task idea into a structured prompt for any AI assistant. Build locally, optionally improve with AI on your own Pollinations balance.">
+<meta property="og:title" content="Prompt Forge — turn a rough idea into a clear AI prompt">
+<meta property="og:description" content="Build a structured prompt locally in seconds, then optionally improve it with AI on your own Pollinations balance.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
@@ -100,6 +104,7 @@
     <textarea id="builtPrompt" rows="14"></textarea>
     <div class="row">
       <button type="button" id="copyBuilt">Copy prompt</button>
+      <button type="button" id="shareLink">Copy share link</button>
     </div>
 
     <h2 style="margin-top:18px">3. Optional: improve with AI</h2>
@@ -109,7 +114,7 @@
       <option value="z-ai/glm-5.3" selected>GLM 5.3</option>
       <option value="deepseek/deepseek-v4.1-flash">DeepSeek V4.1 Flash</option>
       <option value="x-ai/grok-4.3">Grok 4.3</option>
-      <option value="openai-fast">OpenAI Fast</option>
+      <option value="openai-fast">OpenAI Fast (paid balance)</option>
     </select>
     <div class="row">
       <button type="button" id="improve">Improve with AI</button>
@@ -304,7 +309,28 @@
     }
   });
 
-  // Show a ready-to-copy example prompt on first load.
+  function encodeState() {
+    const state = { goal: $('goal').value.trim(), taskType: $('taskType').value, format: $('format').value, detail: $('detail').value, constraints: $('constraints').value.trim() };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(state)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  }
+  function decodeState() {
+    try {
+      const m = location.hash.match(/#p=([A-Za-z0-9_-]+)/);
+      if (!m) return false;
+      const s = JSON.parse(decodeURIComponent(escape(atob(m[1].replaceAll('-', '+').replaceAll('_', '/')))));
+      if (!s.goal) return false;
+      $('goal').value = s.goal; $('taskType').value = s.taskType; $('format').value = s.format; $('detail').value = s.detail; $('constraints').value = s.constraints || '';
+      return true;
+    } catch { return false; }
+  }
+  $('shareLink').addEventListener('click', async () => {
+    const url = location.origin + location.pathname + '#p=' + encodeState();
+    try { await navigator.clipboard.writeText(url); setStatus('Share link copied — anyone opening it sees this prompt.'); }
+    catch { history.replaceState(null, '', '#p=' + encodeState()); setStatus('Link is in the address bar — copy it to share.'); }
+  });
+
+  // Load a shared prompt from the link if present, else show the example below.
+  decodeState();
   $('builtPrompt').value = buildPrompt() || '';
   renderRecent();
 </script>
